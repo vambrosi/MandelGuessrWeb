@@ -74,12 +74,13 @@
         <tr>
             <td style="padding-bottom: 10px;"> Can you find where this hyperbolic component is? </td>
             <td style="padding-bottom: 10px; text-align: right;">
-                Points: <span id="points"> 0 </span><span id="pointsAdded" style="color:red"></span>
+              Guesses: <span style="padding-right: 20px;" id="guessCounter"> 0 </span>
+              Points: <span id="points"> 0 </span><span id="pointsAdded" style="color:red"></span>  
             </td>
         </tr>
         <tr>
             <td><canvas id="clueCanvas" class="image"></canvas></td>
-            <td><canvas id="guessCanvas" class="image" tabindex=1></canvas></td>
+            <td colspan="2"><canvas id="guessCanvas" class="image" tabindex=1></canvas></td>
         </tr>
         <tr>
             <td style="padding-top: 10px; text-align: center;">
@@ -92,9 +93,17 @@
             </td>
         </tr>
         <tr>
-            <td id="spacebarColumn" style="padding-top: 20px; text-align: center;" colspan="2">
+            <td id="spacebarColumn" style="padding-top: 10px; text-align: center;" colspan="2">
                 Space Bar -> Pick Guess
             </td>
+        </tr>
+        <tr>
+          <td style="padding-top: 10px; text-align: center; width: 500px;">
+            Max Guesses: <span id="maxGuesses"> 0 </span>
+          </td>
+          <td style="padding-top: 10px; text-align: center; width: 500px;">
+            Best Score: <span id="bestScore"> 0 </span>
+          </td>
         </tr>
     </table>
 

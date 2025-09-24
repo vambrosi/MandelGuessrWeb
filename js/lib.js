@@ -11,12 +11,22 @@ const CANVAS_SIZE = 500;
 const MAX_ITERS = 500;
 
 let guess = [0.0, 0.0];
+let guessCounter = 0;
 let points = 0;
 let madeGuess = false;
+let bestScore = parseInt(localStorage.getItem("bestScore")) || 0;
+let maxGuesses = parseInt(localStorage.getItem("maxGuesses")) || 0;
 
 const clueCanvas = $id("clueCanvas")
 const guessCanvas = $id("guessCanvas")
+const guessSpan = $id("guessCounter");
 const pointsSpan = $id("points");
+const bestSpan = $id("bestScore");
+const maxSpan = $id("maxGuesses");
+
+bestSpan.innerHTML = Number.parseInt(bestScore);
+maxSpan.innerHTML = Number.parseInt(maxGuesses);
+
 const pointsAddedSpan = $id("pointsAdded");
 const spacebarColumn = $id("spacebarColumn");
 const periodSelect = $id("periodSelect");
@@ -413,11 +423,28 @@ function endTurn() {
     const d = distance(clue.z, guess);
     pointsSpan.innerHTML = Number.parseInt(points);
     pointsAddedSpan.innerHTML = " + " + Number.parseInt(addPoints(d)) + " (of 1000)";
+    if (points > bestScore) {
+        bestScore = points;
+        bestSpan.innerHTML = Number.parseInt(bestScore);
+        bestSpan.style.color = "red";
+        localStorage.setItem("bestScore", String(bestScore));
+    }
+
     spacebarColumn.innerHTML = "Space Bar -> Try Again!";
     spacebarColumn.style.color = "red";
 
     guessView.PPU = Math.min(CANVAS_SIZE / (2 * d), clueView.PPU);
     guessView.center = midpoint(clue.z, guess);
+
+    guessCounter += 1;
+    guessSpan.innerHTML = guessCounter;
+    guessSpan.style.color = "red";
+    if (guessCounter > maxGuesses) {
+        maxGuesses = guessCounter;
+        maxSpan.innerHTML = Number.parseInt(maxGuesses);
+        maxSpan.style.color = "red";
+        localStorage.setItem("maxGuesses", String(maxGuesses));
+    }
 
     resetView(clueView);
     guessView.update(false);
@@ -433,6 +460,9 @@ function newTurn(render = true) {
     pointsAddedSpan.innerHTML = "";
     spacebarColumn.innerHTML = "Space Bar -> Pick Guess";
     spacebarColumn.style.color = "black";
+    guessSpan.style.color = "black";
+    maxSpan.style.color = "black";
+    bestSpan.style.color = "black";
 
     clue = newClue(periodSelect.value);
 
