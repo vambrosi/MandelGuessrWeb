@@ -26,7 +26,7 @@
       </li>
       <li class="menuItem">
         Pick Guess
-        <span class="shortcut">Space Bar</span>
+        <span class="shortcut">Click or Space Bar</span>
       </li>
       <li class="menuItem">
         Reset View
@@ -75,7 +75,7 @@
             <td style="padding-bottom: 10px;"> Can you find where this hyperbolic component is? </td>
             <td style="padding-bottom: 10px; text-align: right;">
               Guesses: <span style="padding-right: 20px;" id="guessCounter"> 0 </span>
-              Points: <span id="points"> 0 </span><span id="pointsAdded" style="color:red"></span>  
+              Points: <span id="points"> 0 </span><span id="pointsAdded" style="color:#EB0023"></span>  
             </td>
         </tr>
         <tr>
@@ -93,17 +93,20 @@
             </td>
         </tr>
         <tr>
-            <td id="spacebarColumn" style="padding-top: 10px; text-align: center;" colspan="2">
-                Space Bar -> Pick Guess
-            </td>
+          <td style="padding-top: 10px; text-align: center;">
+            Longest Game: <span id="maxGuesses"> 0 </span> Guesses
+          </td>
+          <td style="padding-top: 10px; text-align: center;">
+            Best Score: <span id="bestScore"> 0 </span> Points
+          </td>
         </tr>
         <tr>
-          <td style="padding-top: 10px; text-align: center; width: 500px;">
-            Max Guesses: <span id="maxGuesses"> 0 </span>
-          </td>
-          <td style="padding-top: 10px; text-align: center; width: 500px;">
-            Best Score: <span id="bestScore"> 0 </span>
-          </td>
+            <td style="padding-top: 10px; text-align: center; height:60px" colspan="2">
+                <span id="promptSpan">Click on the right image (or press Space Bar) to pick your guess</span>
+                <button id="yesButton" class="confirmButton" style="display: none;">Yes</button>
+                <button id="noButton" class="confirmButton" style="display: none;">No</button>
+                <span id="spacebarSpan" style="display: none; margin-left: 10px;">(or press Space Bar)</span>
+            </td>
         </tr>
     </table>
 

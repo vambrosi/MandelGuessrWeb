@@ -3,17 +3,20 @@
 // ------------------------------------------------------------------------------------- //
 import roots from './roots.js';
 
-function $id(element) { return document.getElementById(element)}
+function $id(element) { return document.getElementById(element) }
 
 const WASM_PAGE_SIZE = 1024 * 64;
 const PALETTE_PAGES = 2;
 const CANVAS_SIZE = 500;
 const MAX_ITERS = 500;
 
+const prompt = "Click on the right image (or press Space Bar) to pick your guess";
+
 let guess = [0.0, 0.0];
 let guessCounter = 0;
 let points = 0;
 let madeGuess = false;
+let madeTentativeGuess = false;
 let bestScore = parseInt(localStorage.getItem("bestScore")) || 0;
 let maxGuesses = parseInt(localStorage.getItem("maxGuesses")) || 0;
 
@@ -23,12 +26,14 @@ const guessSpan = $id("guessCounter");
 const pointsSpan = $id("points");
 const bestSpan = $id("bestScore");
 const maxSpan = $id("maxGuesses");
+const yesButton = $id("yesButton");
+const noButton = $id("noButton");
 
 bestSpan.innerHTML = Number.parseInt(bestScore);
 maxSpan.innerHTML = Number.parseInt(maxGuesses);
 
 const pointsAddedSpan = $id("pointsAdded");
-const spacebarColumn = $id("spacebarColumn");
+const promptSpan = $id("promptSpan");
 const periodSelect = $id("periodSelect");
 const randomOrderCheck = $id("randomOrderCheck");
 
@@ -173,21 +178,42 @@ class View {
 
     redraw(corner = [0, 0]) {
         this.bufferCtx.putImageData(this.img, 0, 0);
+        const guessCanvasCoord = this.complexToCanvas(guess);
+
+        if (madeTentativeGuess) {
+            const innerCircle = new Path2D();
+            const borderCircle = new Path2D();
+
+            borderCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 7, 0, 2 * Math.PI);
+            this.bufferCtx.fillStyle = "white";
+            this.bufferCtx.fill(borderCircle);
+
+            innerCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 5, 0, 2 * Math.PI);
+            this.bufferCtx.fillStyle = "#EB0023";
+            this.bufferCtx.fill(innerCircle);
+        }
 
         if (madeGuess) {
-            const guessCircle = new Path2D();
-            const guessCanvasCoord = this.complexToCanvas(guess);
-            guessCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 5, 0, 2 * Math.PI);
+            const guessInnerCircle = new Path2D();
+            const guessBorderCircle = new Path2D();
+            guessInnerCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 5, 0, 2 * Math.PI);
+            guessBorderCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 7, 0, 2 * Math.PI);
 
-            const clueCircle = new Path2D();
+            const clueInnerCircle = new Path2D();
+            const clueBorderCircle = new Path2D();
             const clueCanvasCoord = this.complexToCanvas(clue.z);
-            clueCircle.arc(clueCanvasCoord[0], clueCanvasCoord[1], 5, 0, 2 * Math.PI);
+            clueInnerCircle.arc(clueCanvasCoord[0], clueCanvasCoord[1], 5, 0, 2 * Math.PI);
+            clueBorderCircle.arc(clueCanvasCoord[0], clueCanvasCoord[1], 7, 0, 2 * Math.PI);
 
-            this.bufferCtx.fillStyle = "red";
-            this.bufferCtx.fill(guessCircle);
-            this.bufferCtx.fill(clueCircle);
+            this.bufferCtx.fillStyle = "white";
+            this.bufferCtx.fill(guessBorderCircle);
+            this.bufferCtx.fill(clueBorderCircle);
 
-            this.bufferCtx.strokeStyle = "red";
+            this.bufferCtx.fillStyle = "#EB0023";
+            this.bufferCtx.fill(guessInnerCircle);
+            this.bufferCtx.fill(clueInnerCircle);
+
+            this.bufferCtx.strokeStyle = "#EB0023";
             this.bufferCtx.beginPath();
             this.bufferCtx.moveTo(clueCanvasCoord[0], clueCanvasCoord[1]);
             this.bufferCtx.lineTo(guessCanvasCoord[0], guessCanvasCoord[1]);
@@ -240,7 +266,7 @@ class View {
                 view.translationComplex = subVector(
                     dragStartComplex,
                     pointerComplex
-                  );
+                );
 
                 view.redraw(translationCanvas);
             };
@@ -308,7 +334,7 @@ document.addEventListener("keydown", keyHandler, false);
 const offsetToClampedPos = (offset, dim, offsetDim) => {
     let pos = offset - (offsetDim - dim) / 2;
     return pos < 0 ? 0 : pos > dim ? dim : pos;
-  };
+};
 
 const eventClampedPos = (event) => {
     const x = offsetToClampedPos(
@@ -324,8 +350,43 @@ const eventClampedPos = (event) => {
     return [x, y];
 };
 
+function cancelGuess() {
+    madeTentativeGuess = false;
+    promptSpan.innerHTML = prompt;
+    promptSpan.style.color = "black";
+    yesButton.style.display = "none";
+    noButton.style.display = "none";
+    guessView.redraw();
+
+    yesButton.onclick = null;
+    noButton.onclick = null;
+}
+
+function makeGuess() {
+    guess = guessView.canvasToComplex(guessView.pointerCanvas);
+    madeTentativeGuess = true;
+
+    promptSpan.innerHTML = "Confirm your guess?";
+    promptSpan.style.color = "#EB0023";
+
+    yesButton.style.display = "inline";
+    noButton.style.display = "inline";
+
+    yesButton.onclick = endTurn;
+    noButton.onclick = cancelGuess;
+
+    guessView.redraw();
+}
+
 function dragHandler(event) {
     if (event.button == 0) {
+        const almostNoDrag = !guessView.dragged ||
+            distance(guessView.dragStartCanvas, guessView.pointerCanvas) < 6;
+
+        if (!madeGuess && guessView.pointerOn && almostNoDrag) {
+            makeGuess();
+        }
+
         for (let view of [clueView, guessView]) {
             if (view.dragged) {
                 view.center = addVector(view.center, view.translationComplex);
@@ -339,20 +400,34 @@ function dragHandler(event) {
 }
 
 function keyHandler(event) {
-    if (event.key == "r" || event.key == " ") {
+    if (event.key == "r") {
         event.preventDefault();
     }
 
-    if (event.key == " " && madeGuess) {
-        newTurn();
-        return
+    if (event.key == " ") {
+        event.preventDefault();
+        if (madeGuess) {
+            newTurn();
+            return;
+        } else if (madeTentativeGuess) {
+            endTurn();
+            return;
+        }
+    }
+
+    if (event.key == "Escape") {
+        if (madeTentativeGuess) {
+            event.preventDefault();
+            cancelGuess();
+            return;
+        }
     }
 
     const view = guessView.pointerOn
         ? guessView
         : clueView.pointerOn
-        ? clueView
-        : null;
+            ? clueView
+            : null;
     if (!view) {
         return;
     }
@@ -362,7 +437,9 @@ function keyHandler(event) {
             resetView(view)
             break;
         case " ":
-            if (!madeGuess && guessView.pointerOn) endTurn();
+            if (!madeGuess && guessView.pointerOn) {
+                makeGuess();
+            }
             break
     }
 }
@@ -379,10 +456,14 @@ function resetView(view) {
 
 function getClue(periodString, index) {
     const root = roots[periodString][index];
-    return {z: [root.x, root.y], diam: root.diam}
+    return { z: [root.x, root.y], diam: root.diam }
 }
 
 function newClue(periodString) {
+    yesButton.style.display = "none";
+    yesButton.onclick = null;
+    spacebarSpan.style.display = "none";
+
     let period = parseInt(periodString);
 
     while (currentClueIndices[period] == 0 && period < 16) {
@@ -414,8 +495,17 @@ function addPoints(distance) {
 
 
 function endTurn() {
-    guess = guessView.canvasToComplex(guessView.pointerCanvas)
+    madeTentativeGuess = false;
     madeGuess = true;
+
+    promptSpan.innerHTML = "Try another one?";
+    promptSpan.style.color = "black";
+    yesButton.style.display = "inline";
+    noButton.style.display = "none";
+    spacebarSpan.style.display = "inline";
+
+    yesButton.onclick = newTurn;
+    noButton.onclick = null;
 
     $id('rootX').innerHTML = Number.parseFloat(clue.z[0]).toFixed(16);
     $id('rootY').innerHTML = Number.parseFloat(clue.z[1]).toFixed(16);
@@ -426,23 +516,20 @@ function endTurn() {
     if (points > bestScore) {
         bestScore = points;
         bestSpan.innerHTML = Number.parseInt(bestScore);
-        bestSpan.style.color = "red";
+        bestSpan.style.color = "#EB0023";
         localStorage.setItem("bestScore", String(bestScore));
     }
-
-    spacebarColumn.innerHTML = "Space Bar -> Try Again!";
-    spacebarColumn.style.color = "red";
 
     guessView.PPU = Math.min(CANVAS_SIZE / (2 * d), clueView.PPU);
     guessView.center = midpoint(clue.z, guess);
 
     guessCounter += 1;
     guessSpan.innerHTML = guessCounter;
-    guessSpan.style.color = "red";
+    guessSpan.style.color = "#EB0023";
     if (guessCounter > maxGuesses) {
         maxGuesses = guessCounter;
         maxSpan.innerHTML = Number.parseInt(maxGuesses);
-        maxSpan.style.color = "red";
+        maxSpan.style.color = "#EB0023";
         localStorage.setItem("maxGuesses", String(maxGuesses));
     }
 
@@ -458,8 +545,9 @@ function newTurn(render = true) {
 
     pointsSpan.innerHTML = Number.parseInt(points);
     pointsAddedSpan.innerHTML = "";
-    spacebarColumn.innerHTML = "Space Bar -> Pick Guess";
-    spacebarColumn.style.color = "black";
+    promptSpan.innerHTML = prompt;
+
+    promptSpan.style.color = "black";
     guessSpan.style.color = "black";
     maxSpan.style.color = "black";
     bestSpan.style.color = "black";
@@ -512,15 +600,15 @@ const closeIcon = document.querySelector(".closeIcon");
 const menuIcon = document.querySelector(".menuIcon");
 
 function toggleMenu() {
-  if (menu.classList.contains("showMenu")) {
-    menu.classList.remove("showMenu");
-    closeIcon.style.display = "none";
-    menuIcon.style.display = "block";
-  } else {
-    menu.classList.add("showMenu");
-    closeIcon.style.display = "block";
-    menuIcon.style.display = "none";
-  }
+    if (menu.classList.contains("showMenu")) {
+        menu.classList.remove("showMenu");
+        closeIcon.style.display = "none";
+        menuIcon.style.display = "block";
+    } else {
+        menu.classList.add("showMenu");
+        closeIcon.style.display = "block";
+        menuIcon.style.display = "none";
+    }
 }
 
 hamburger.addEventListener("click", toggleMenu);

@@ -83,3 +83,25 @@ table.perf {
 .showMenu {
   transform: translateX(0);
 }
+
+.confirmButton {
+  background-color: white;
+  border: 2px solid #EB0023;
+  color: #EB0023;
+  height: 50px;
+  width: 60px;
+  margin-left: 40px;
+  font-family: "Space Mono";
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 12px;
+  transition-duration: 0.2s;
+}
+
+.confirmButton:hover {
+  background-color: #EB0023;
+  color: white;
+}
