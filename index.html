@@ -2,115 +2,138 @@
 <html>
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="google-site-verification" content="rV7lR0MQt1vK9JVrWEYbSlWCFtU1cuOHS__G96FWu7M" />
-    <title>MandelGuessr</title>
-    <link rel="stylesheet" href="./assets/style.css" charset="utf8">
-    <link
-      href="https://fonts.googleapis.com/icon?family=Material+Icons"
-      rel="stylesheet"
-    />
-    <link rel="shortcut icon" href="assets/favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta charset="UTF-8">
+  <meta name="google-site-verification" content="rV7lR0MQt1vK9JVrWEYbSlWCFtU1cuOHS__G96FWu7M" />
+  <title>MandelGuessr</title>
+  <link rel="stylesheet" href="./assets/style.css" charset="utf8">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+  <link rel="shortcut icon" href="assets/favicon.ico">
 </head>
 
 <body>
-    <ul class="menu">
-      <li class="menuTitle">Commands</li>
-      <li class="menuItem">
-        Pan View
-        <span class="shortcut">Click + Drag</span>
-      </li>
-      <li class="menuItem">
-        Zoom
-        <span class="shortcut">Scroll or Pinch Zoom</span>
-      </li>
-      <li class="menuItem">
-        Pick Guess
-        <span class="shortcut">Click or Space Bar</span>
-      </li>
-      <li class="menuItem">
-        Reset View
-        <span class="shortcut">R</span>
-      </li>
-      <li class="menuTitle">Parameters</li>
-      <li class="menuItem">
-        Next component period
-        <div class="shortcut">
-            <select id="periodSelect">
-                <option>2</option>
-                <option>3</option>
-                <option>4</option>
-                <option>5</option>
-                <option>6</option>
-                <option>8</option>
-                <option>9</option>
-                <option>10</option>
-                <option>11</option>
-                <option>12</option>
-                <option>13</option>
-                <option selected>16</option>
-            </select>
-        </div>
-      </li>
-      <li class="menuItem">
-        Randomize order
-        <div class="shortcut">
-            <input type="checkbox" id="randomOrderCheck" checked/>
-        </div>
-      </li>
-    </ul>
+  <ul class="menu">
+    <li class="menuTitle">Commands</li>
+    <li class="menuItem">
+      Pan View
+      <span class="shortcut">Click + Drag</span>
+    </li>
+    <li class="menuItem">
+      Zoom
+      <span class="shortcut">Scroll or Pinch Zoom</span>
+    </li>
+    <li class="menuItem">
+      Pick Guess
+      <span class="shortcut">Click or Spacebar</span>
+    </li>
+    <li class="menuItem">
+      Reset View
+      <span class="shortcut">R</span>
+    </li>
+    <li class="menuTitle">Parameters</li>
+    <li class="menuItem">
+      Next component period
+      <div class="shortcut">
+        <select id="periodSelect">
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+          <option>5</option>
+          <option>6</option>
+          <option>8</option>
+          <option>9</option>
+          <option>10</option>
+          <option>11</option>
+          <option>12</option>
+          <option>13</option>
+          <option selected>16</option>
+        </select>
+      </div>
+    </li>
+    <li class="menuItem">
+      Randomize order
+      <div class="shortcut">
+        <input type="checkbox" id="randomOrderCheck" checked />
+      </div>
+    </li>
+  </ul>
 
-    <button class="hamburger">
-      <i class="menuIcon material-icons">menu</i>
-      <i class="closeIcon material-icons" style="display: none">close</i>
-    </button>
+  <button class="hamburger">
+    <i class="menuIcon material-icons">menu</i>
+    <i class="closeIcon material-icons" style="display: none">close</i>
+  </button>
 
-    <table class="center">
-        <tr>
-            <td colspan="2">
-                <h1>MandelGuessr</h1>
-            </td>
-        </tr>
-        <tr>
-            <td style="padding-bottom: 10px;"> Can you find where this hyperbolic component is? </td>
-            <td style="padding-bottom: 10px; text-align: right;">
-              Guesses: <span style="padding-right: 20px;" id="guessCounter"> 0 </span>
-              Points: <span id="points"> 0 </span><span id="pointsAdded" style="color:#EB0023"></span>  
-            </td>
-        </tr>
-        <tr>
-            <td><canvas id="clueCanvas" class="image"></canvas></td>
-            <td colspan="2"><canvas id="guessCanvas" class="image" tabindex=1></canvas></td>
-        </tr>
-        <tr>
-            <td style="padding-top: 10px; text-align: center;">
-                (<span id="rootX">?.????????????????</span>,
-                <span id="rootY">?.????????????????</span>)
-            </td>
-            <td style="padding-top: 10px; text-align: center;">
-                (<span id="pointerX">0.0000000000000000</span>,
-                <span id="pointerY">0.0000000000000000</span>)
-            </td>
-        </tr>
-        <tr>
-          <td style="padding-top: 10px; text-align: center;">
-            Longest Game: <span id="maxGuesses"> 0 </span> Guesses
-          </td>
-          <td style="padding-top: 10px; text-align: center;">
-            Best Score: <span id="bestScore"> 0 </span> Points
-          </td>
-        </tr>
-        <tr>
-            <td style="padding-top: 10px; text-align: center; height:60px" colspan="2">
-                <span id="promptSpan">Click on the right image (or press Space Bar) to pick your guess</span>
-                <button id="yesButton" class="confirmButton" style="display: none;">Yes</button>
-                <button id="noButton" class="confirmButton" style="display: none;">No</button>
-                <span id="spacebarSpan" style="display: none; margin-left: 10px;">(or press Space Bar)</span>
-            </td>
-        </tr>
-    </table>
+  <div class="canvasContainer">
+    <div id="clueCanvasContainer"><canvas id="clueCanvas"></canvas></div>
+    <div id="guessCanvasContainer"><canvas id="guessCanvas" tabindex=1></canvas></div>
+  </div>
+
+  <div id="titleContainer" class="sometimesOverlay">MandelGuessr</div>
+
+  <div class="pointsContainer sometimesOverlay">
+    Guesses: <span style="padding-right: 20px;" id="guessCounter"> 0 </span>
+    Points: <span id="points"> 0 </span><span id="pointsAdded" class="highlightText"></span>
+  </div>
+
+  <div class="clueCoordinatesContainer sometimesOverlay longText">
+    (<span id="rootX">?.??????????????</span>,
+    <span id="rootY">?.??????????????</span>)
+  </div>
+
+  <div class="pointerCoordinatesContainer sometimesOverlay longText">
+    (<span id="pointerX">0.00000000000000</span>,
+    <span id="pointerY">0.00000000000000</span>)
+  </div>
+
+  <div class="bestScoreContainer sometimesOverlay">
+    Longest Game: <span id="maxGuesses" style="padding-right: 20px;"> 0 </span>
+    Best Score: <span id="bestScore"> 0 </span>
+  </div>
+
+  <table class="center" style="display: none;">
+    <tr>
+      <td colspan="2">
+        <h1></h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-bottom: 10px;"> Can you find this hyperbolic component? </td>
+      <td style="padding-bottom: 10px; text-align: right;">
+
+      </td>
+    </tr>
+    <tr>
+      <td></td>
+      <td colspan="2"></td>
+    </tr>
+    <tr>
+      <td style="padding-top: 10px; text-align: center;">
+
+      </td>
+      <td style="padding-top: 10px; text-align: center;">
+
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-top: 10px; text-align: center;">
+        
+      </td>
+      <td style="padding-top: 10px; text-align: center;">
+        
+      </td>
+    </tr>
+    <tr>
+      <td style="padding-top: 10px; text-align: center; height:60px" colspan="2">
+        <span id="promptSpan">Click on the right image (or press Space Bar) to pick your guess</span>
+        <button id="yesButton" class="confirmButton" style="display: none;">Yes</button>
+        <button id="noButton" class="confirmButton" style="display: none;">No</button>
+        <span id="spacebarSpan" style="display: none; margin-left: 10px;">(or press Space Bar)</span>
+      </td>
+    </tr>
+  </table>
 
 
-    <script type="module" src="./js/lib.js"></script>
+  <script type="module" src="./js/lib.js"></script>
 </body>
+
 </html>

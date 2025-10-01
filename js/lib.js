@@ -5,12 +5,17 @@ import roots from './roots.js';
 
 function $id(element) { return document.getElementById(element) }
 
+const RED = "#FF0629";
+const BLACK = "#220629";
+const WHITE = "#F4EBF4"
+
 const WASM_PAGE_SIZE = 1024 * 64;
+const PAGES = 64;  // Enough for 1024x1024 image
 const PALETTE_PAGES = 2;
-const CANVAS_SIZE = 500;
 const MAX_ITERS = 500;
 
-const prompt = "Click on the right image (or press Space Bar) to pick your guess";
+const prompt = "Click on the right image (or press Spacebar) to pick your guess";
+let resizeThrottle = false;
 
 let guess = [0.0, 0.0];
 let guessCounter = 0;
@@ -20,6 +25,9 @@ let madeTentativeGuess = false;
 let bestScore = parseInt(localStorage.getItem("bestScore")) || 0;
 let maxGuesses = parseInt(localStorage.getItem("maxGuesses")) || 0;
 
+const clueCanvasContainer = $id("clueCanvasContainer");
+const guessCanvasContainer = $id("guessCanvasContainer");
+const titleContainer = $id("titleContainer")
 const clueCanvas = $id("clueCanvas")
 const guessCanvas = $id("guessCanvas")
 const guessSpan = $id("guessCounter");
@@ -53,6 +61,7 @@ class View {
     PPU;
     initCenter;
     initPPU;
+    initDiameter;
     xlims;
     ylims;
     isClue;
@@ -86,14 +95,15 @@ class View {
     constructor(canvas, center, diameter, isClue) {
         this.center = [...center];
         this.initCenter = [...center];
-        this.PPU = CANVAS_SIZE / diameter;
-        this.initPPU = CANVAS_SIZE / diameter;
+        this.initDiameter = diameter;
 
         const maxRadius = diameter / 2;
         this.xlims = [this.initCenter[0] - maxRadius, this.initCenter[0] + maxRadius];
         this.ylims = [this.initCenter[1] - maxRadius, this.initCenter[1] + maxRadius];
 
         this.canvas = canvas;
+        this.PPU = Math.min(canvas.width, canvas.height) / diameter;
+        this.initPPU = this.PPU;
         this.ctx = canvas.getContext("2d");
 
         this.isClue = isClue;
@@ -101,24 +111,20 @@ class View {
         this.scale = 1;
         this.isZooming = false;
 
-        canvas.width = CANVAS_SIZE;
-        canvas.height = CANVAS_SIZE;
-
         this.bufferCanvas = document.createElement("canvas");
         this.bufferCanvas.width = canvas.width;
         this.bufferCanvas.height = canvas.height;
         this.bufferCtx = this.bufferCanvas.getContext("2d");
         this.img = this.bufferCtx.createImageData(canvas.width, canvas.height);
-        const pages = Math.ceil(this.img.data.length / WASM_PAGE_SIZE);
 
-        this.wasmMem = new WebAssembly.Memory({ initial: pages + PALETTE_PAGES });
+        this.wasmMem = new WebAssembly.Memory({ initial: PAGES + PALETTE_PAGES });
         this.wasmMem8 = new Uint8ClampedArray(this.wasmMem.buffer);
         this.wasmShared = {
             math: { log2: Math.log2 },
             js: {
                 shared_mem: this.wasmMem,
                 image_offset: 0,
-                palette_offset: WASM_PAGE_SIZE * pages
+                palette_offset: WASM_PAGE_SIZE * PAGES
             },
         }
 
@@ -138,34 +144,58 @@ class View {
             this.wasmShared
         );
         this.wasmObj.instance.exports.gen_palette();
-        this.update();
+        this.resize(true);
     }
 
     reset(center, diameter) {
         this.center = [...center];
         this.initCenter = [...center];
-        this.PPU = CANVAS_SIZE / diameter;
-        this.initPPU = CANVAS_SIZE / diameter;
+        this.initDiameter = diameter;
+        this.PPU = Math.min(this.canvas.width, this.canvas.height) / diameter;
+        this.initPPU = this.PPU;
 
-        const maxRadius = diameter / 2;
+        let maxRadius = diameter / 2;
         this.xlims = [this.initCenter[0] - maxRadius, this.initCenter[0] + maxRadius];
         this.ylims = [this.initCenter[1] - maxRadius, this.initCenter[1] + maxRadius];
     }
 
     // Plotting functions
 
+    resize(isFirstTime = false) {
+        const canvasContainer = this.isClue ? clueCanvasContainer : guessCanvasContainer;
+
+        this.canvas.width = canvasContainer.clientWidth;
+        this.canvas.height = canvasContainer.clientHeight;
+
+        this.bufferCanvas.width = this.canvas.width;
+        this.bufferCanvas.height = this.canvas.height;
+        this.img = this.bufferCtx.createImageData(this.canvas.width, this.canvas.height);
+
+        if (isFirstTime) {
+            this.PPU = Math.min(this.canvas.width, this.canvas.height) / this.initDiameter;
+            this.initPPU = this.PPU;
+        }
+        this.update();
+    }
+
     update(bounded = true) {
         if (bounded) this.moveToBounds();
 
         this.wasmObj.instance.exports.mandel_plot(
-            CANVAS_SIZE, CANVAS_SIZE, this.center[0], this.center[1], this.PPU, MAX_ITERS
+            this.canvas.width, this.canvas.height, this.center[0], this.center[1], this.PPU, MAX_ITERS
         );
         this.img.data.set(this.wasmMem8.slice(0, this.img.data.length));
         this.redraw();
     }
 
     moveToBounds() {
-        const currentRadius = CANVAS_SIZE / (2 * this.PPU);
+        const currentRadius = Math.min(this.canvas.width, this.canvas.height) / (2 * this.PPU);
+
+        if (currentRadius * 2 > this.initDiameter) {
+            this.center = [...this.initCenter];
+            this.PPU = Math.min(this.canvas.width, this.canvas.height) / this.initDiameter;
+            return;
+        }
 
         const xLow = this.xlims[0] + currentRadius;
         const xHigh = this.xlims[1] - currentRadius;
@@ -189,7 +219,7 @@ class View {
             this.bufferCtx.fill(borderCircle);
 
             innerCircle.arc(guessCanvasCoord[0], guessCanvasCoord[1], 5, 0, 2 * Math.PI);
-            this.bufferCtx.fillStyle = "#EB0023";
+            this.bufferCtx.fillStyle = RED;
             this.bufferCtx.fill(innerCircle);
         }
 
@@ -209,32 +239,32 @@ class View {
             this.bufferCtx.fill(guessBorderCircle);
             this.bufferCtx.fill(clueBorderCircle);
 
-            this.bufferCtx.fillStyle = "#EB0023";
+            this.bufferCtx.fillStyle = RED;
             this.bufferCtx.fill(guessInnerCircle);
             this.bufferCtx.fill(clueInnerCircle);
 
-            this.bufferCtx.strokeStyle = "#EB0023";
+            this.bufferCtx.strokeStyle = RED;
             this.bufferCtx.beginPath();
             this.bufferCtx.moveTo(clueCanvasCoord[0], clueCanvasCoord[1]);
             this.bufferCtx.lineTo(guessCanvasCoord[0], guessCanvasCoord[1]);
             this.bufferCtx.stroke();
         }
 
-        this.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.ctx.drawImage(this.bufferCanvas, corner[0], corner[1]);
     }
 
     // Coordinate changes
 
     canvasToComplex(point) {
-        const real = this.center[0] + (point[0] - CANVAS_SIZE / 2) / this.PPU;
-        const imag = this.center[1] - (point[1] - CANVAS_SIZE / 2) / this.PPU;
+        const real = this.center[0] + (point[0] - this.canvas.width / 2) / this.PPU;
+        const imag = this.center[1] - (point[1] - this.canvas.height / 2) / this.PPU;
         return [real, imag];
     }
 
     complexToCanvas(z) {
-        const x = CANVAS_SIZE / 2 + this.PPU * (z[0] - this.center[0]);
-        const y = CANVAS_SIZE / 2 - this.PPU * (z[1] - this.center[1]);
+        const x = this.canvas.width / 2 + this.PPU * (z[0] - this.center[0]);
+        const y = this.canvas.height / 2 - this.PPU * (z[1] - this.center[1]);
         return [x, y];
     }
 
@@ -248,10 +278,10 @@ class View {
             if (!view.isClue) {
                 $id("pointerX").innerHTML = Number.parseFloat(
                     pointerComplex[0]
-                ).toFixed(16);
+                ).toFixed(14);
                 $id("pointerY").innerHTML = Number.parseFloat(
                     pointerComplex[1]
-                ).toFixed(16);
+                ).toFixed(14);
             }
 
             if (view.dragStartCanvas) {
@@ -289,30 +319,32 @@ class View {
     wheelZoom(view) {
         return (event) => {
             event.preventDefault();
-            let pointerComplex = view.canvasToComplex(view.pointerCanvas);
+            if (view.pointerCanvas) {
+                let pointerComplex = view.canvasToComplex(view.pointerCanvas);
 
-            view.scale += event.deltaY * -0.01;
-            view.scale = Math.min(Math.max(0.02, view.scale), 50);
-            view.scale = Math.max(view.initPPU / view.PPU, view.scale)
+                view.scale += event.deltaY * -0.01;
+                view.scale = Math.min(Math.max(0.02, view.scale), 50);
+                view.scale = Math.max(view.initPPU / view.PPU, view.scale)
 
-            view.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            view.ctx.translate(view.pointerCanvas[0], view.pointerCanvas[1]);
-            view.ctx.scale(view.scale, view.scale);
-            view.ctx.translate(-view.pointerCanvas[0], -view.pointerCanvas[1]);
-            view.redraw();
+                view.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                view.ctx.translate(view.pointerCanvas[0], view.pointerCanvas[1]);
+                view.ctx.scale(view.scale, view.scale);
+                view.ctx.translate(-view.pointerCanvas[0], -view.pointerCanvas[1]);
+                view.redraw();
 
-            view.ctx.setTransform(1, 0, 0, 1, 0, 0);
-            window.clearTimeout(view.isZooming);
+                view.ctx.setTransform(1, 0, 0, 1, 0, 0);
+                window.clearTimeout(view.isZooming);
 
-            view.isZooming = setTimeout(() => {
-                view.PPU *= view.scale;
-                view.center = addVector(
-                    multVector(1 / view.scale, view.center),
-                    multVector(1 - 1 / view.scale, pointerComplex)
-                );
-                view.update();
-                view.scale = 1;
-            }, 100);
+                view.isZooming = setTimeout(() => {
+                    view.PPU *= view.scale;
+                    view.center = addVector(
+                        multVector(1 / view.scale, view.center),
+                        multVector(1 - 1 / view.scale, pointerComplex)
+                    );
+                    view.update();
+                    view.scale = 1;
+                }, 100);
+            }
         };
     }
 }
@@ -326,6 +358,7 @@ guessCanvas.focus({ focusVisible: false });
 
 document.addEventListener("mouseup", dragHandler, false);
 document.addEventListener("keydown", keyHandler, false);
+window.addEventListener("resize", debounce(resizeCanvases, 250), false);
 
 // ------------------------------------------------------------------------------------- //
 // Event Listeners
@@ -350,10 +383,25 @@ const eventClampedPos = (event) => {
     return [x, y];
 };
 
+function debounce(callback, delay) {
+    let timer
+    return () => {
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+            callback();
+        }, delay)
+    }
+}
+
+function resizeCanvases() {
+    clueView.resize();
+    guessView.resize();
+};
+
 function cancelGuess() {
     madeTentativeGuess = false;
     promptSpan.innerHTML = prompt;
-    promptSpan.style.color = "black";
+    promptSpan.style.color = BLACK;
     yesButton.style.display = "none";
     noButton.style.display = "none";
     guessView.redraw();
@@ -363,19 +411,21 @@ function cancelGuess() {
 }
 
 function makeGuess() {
-    guess = guessView.canvasToComplex(guessView.pointerCanvas);
-    madeTentativeGuess = true;
+    if (guessView.pointerCanvas) {
+        guess = guessView.canvasToComplex(guessView.pointerCanvas);
+        madeTentativeGuess = true;
 
-    promptSpan.innerHTML = "Confirm your guess?";
-    promptSpan.style.color = "#EB0023";
+        promptSpan.innerHTML = "Confirm your guess?";
+        promptSpan.style.color = RED;
 
-    yesButton.style.display = "inline";
-    noButton.style.display = "inline";
+        yesButton.style.display = "inline";
+        noButton.style.display = "inline";
 
-    yesButton.onclick = endTurn;
-    noButton.onclick = cancelGuess;
+        yesButton.onclick = endTurn;
+        noButton.onclick = cancelGuess;
 
-    guessView.redraw();
+        guessView.redraw();
+    }
 }
 
 function dragHandler(event) {
@@ -446,7 +496,9 @@ function keyHandler(event) {
 
 function resetView(view) {
     view.center = [...view.initCenter];
-    view.PPU = view.initPPU;
+
+    view.PPU = Math.min(view.canvas.width, view.canvas.height) / view.initDiameter;
+    view.initPPU = view.PPU;
     view.update(false);
 }
 
@@ -499,7 +551,7 @@ function endTurn() {
     madeGuess = true;
 
     promptSpan.innerHTML = "Try another one?";
-    promptSpan.style.color = "black";
+    promptSpan.style.color = BLACK;
     yesButton.style.display = "inline";
     noButton.style.display = "none";
     spacebarSpan.style.display = "inline";
@@ -507,8 +559,8 @@ function endTurn() {
     yesButton.onclick = newTurn;
     noButton.onclick = null;
 
-    $id('rootX').innerHTML = Number.parseFloat(clue.z[0]).toFixed(16);
-    $id('rootY').innerHTML = Number.parseFloat(clue.z[1]).toFixed(16);
+    $id('rootX').innerHTML = Number.parseFloat(clue.z[0]).toFixed(14);
+    $id('rootY').innerHTML = Number.parseFloat(clue.z[1]).toFixed(14);
 
     const d = distance(clue.z, guess);
     pointsSpan.innerHTML = Number.parseInt(points);
@@ -516,20 +568,20 @@ function endTurn() {
     if (points > bestScore) {
         bestScore = points;
         bestSpan.innerHTML = Number.parseInt(bestScore);
-        bestSpan.style.color = "#EB0023";
+        bestSpan.classList.add("highlightText");
         localStorage.setItem("bestScore", String(bestScore));
     }
 
-    guessView.PPU = Math.min(CANVAS_SIZE / (2 * d), clueView.PPU);
+    guessView.PPU = Math.min(Math.min(guessView.canvas.width, guessView.canvas.height) / (2 * d), clueView.PPU);
     guessView.center = midpoint(clue.z, guess);
 
     guessCounter += 1;
     guessSpan.innerHTML = guessCounter;
-    guessSpan.style.color = "#EB0023";
+    guessSpan.classList.add("highlightText");
     if (guessCounter > maxGuesses) {
         maxGuesses = guessCounter;
         maxSpan.innerHTML = Number.parseInt(maxGuesses);
-        maxSpan.style.color = "#EB0023";
+        maxSpan.classList.add("highlightText");
         localStorage.setItem("maxGuesses", String(maxGuesses));
     }
 
@@ -547,10 +599,10 @@ function newTurn(render = true) {
     pointsAddedSpan.innerHTML = "";
     promptSpan.innerHTML = prompt;
 
-    promptSpan.style.color = "black";
-    guessSpan.style.color = "black";
-    maxSpan.style.color = "black";
-    bestSpan.style.color = "black";
+    promptSpan.classList.remove("highlightText");
+    guessSpan.classList.remove("highlightText");
+    maxSpan.classList.remove("highlightText");
+    bestSpan.classList.remove("highlightText");
 
     clue = newClue(periodSelect.value);
 
@@ -598,6 +650,7 @@ const menuItems = document.querySelectorAll(".menuItem");
 const hamburger = document.querySelector(".hamburger");
 const closeIcon = document.querySelector(".closeIcon");
 const menuIcon = document.querySelector(".menuIcon");
+const collapsibleMenus = document.querySelectorAll(".collapsibleMenu");
 
 function toggleMenu() {
     if (menu.classList.contains("showMenu")) {

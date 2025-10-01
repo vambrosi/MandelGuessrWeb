@@ -1,5 +1,12 @@
 @import url(https://fonts.googleapis.com/css?family=Space+Mono);
 
+.canvasContainer {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+}
+
 .center {
   margin-top: 20px;
   margin-left: auto;
@@ -7,18 +14,161 @@
   margin-bottom: 20px;
 }
 
-.image {
-  border: 1px solid black;
+.sometimesOverlay {
+    color: #F4EBF4;
+    text-shadow:
+      0 -1px 1px #220629,
+      -1px 0 1px #220629,
+      0 1px 1px #220629,
+      1px 0 1px #220629,
+      -1px -1px 1px #220629,
+      -1px 1px 1px #220629,
+      1px -1px 1px #220629,
+      1px 1px 1px #220629;
+  }
+
+.longText {
+  display: none;
 }
 
+#titleContainer {
+  display: none;
+  position: absolute;
+  width: 100%;
+  top: 0;
+  left: 55px;
+  font-weight: bold;
+  font-size: 22px;
+  z-index: 100;
+}
+
+@media screen and (orientation: landscape) {
+  #clueCanvasContainer {
+    width: 50%;
+    position: absolute;
+    top: 45px;
+    left: 0;
+    bottom: 45px;
+  }
+
+  #guessCanvasContainer {
+    width: 50%;
+    position: absolute;
+    top: 45px;
+    right: 0;
+    bottom: 45px;
+  }
+
+  .clueCoordinatesContainer {
+    position: absolute;
+    height: 45px;
+    width: 50%;
+    bottom: 45px;
+    left: 0;
+    text-align: center;
+  }
+
+  .pointerCoordinatesContainer {
+    position: absolute;
+    height: 45px;
+    width: 50%;
+    bottom: 45px;
+    right: 0;
+    text-align: center;
+  }
+}
+
+@media screen and (orientation: landscape) and (min-width: 800px) {
+  #titleContainer {
+    display: block;
+  }
+
+  .longText {
+    display: block;
+  }
+}
+
+@media screen and (orientation: landscape) and (max-height: 600px) {
+  #clueCanvasContainer {
+    top: 0;
+    bottom: 0;
+  }
+
+  #guessCanvasContainer {
+    top: 0;
+    bottom: 0;
+  }
+
+  .longText {
+    display: none;
+  }
+}
+
+@media screen and (orientation: portrait) {
+  #clueCanvasContainer {
+    height: 50%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+
+  #guessCanvasContainer {
+    height: 50%;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+
+  .longText {
+    display: none;
+  }
+}
+
+.pointsContainer {
+  position: absolute;
+  height: 45px;
+  width: 100%;
+  top: 0;
+  right: 0;
+  padding-right: 15px;
+  text-align: right;
+}
+
+.bestScoreContainer {
+  position: absolute;
+  height: 45px;
+  width: 100%;
+  bottom: 0;
+  right: 0;
+  padding-right: 15px;
+  text-align: right;
+}
+
+.highlightText {
+  color: #FF5953;
+}
+
+canvas {
+  border: 1px solid #220629;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html,
 body {
+  touch-action: none;
+  overflow: hidden;
+  margin: 0 !;
+  padding: 0 !;
+  background-color: #220629;
+  line-height: 45px;
   font-family: "Space Mono";
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 0.67em 0;
-  text-align: center;
+  font-size: 16px;
+  color: #F4EBF4;
 }
 
 table.perf {
@@ -28,17 +178,17 @@ table.perf {
 
 .menuTitle {
   display: block;
-  margin: 3rem 0rem 2rem 0rem;
-  font-size: 1.5rem;
-  color: white;
+  margin: 16px 0px 20px 0px;
+  font-size: 20px;
+  color: #F4EBF4;
   text-decoration: none;
 }
 
 .menuItem {
   display: block;
-  margin: 2rem 2rem 2rem 1rem;
-  font-size: 1rem;
-  color: white;
+  margin: 16px 32px 20px 16px;
+  font-size: 16px;
+  color: #F4EBF4;
   text-decoration: none;
 }
 
@@ -50,11 +200,11 @@ table.perf {
 .hamburger {
   position: fixed;
   z-index: 100;
-  top: 1rem;
-  left: 1rem;
-  padding: 4px;
-  border: black solid 1px;
-  background: white;
+  top: 7px;
+  left: 7px;
+  padding: 2px;
+  border: #220629 solid 1px;
+  background: #F4EBF4;
   cursor: pointer;
 }
 
@@ -63,18 +213,18 @@ table.perf {
 }
 
 .menu {
+  box-sizing: border-box;
   position: fixed;
-  min-width: 320px;
-  width: 30%;
-  max-width: 400px;
+  width: 25%;
+  min-width: min(400px, 100%);
   transform: translateX(-100%);
   transition: transform 0.2s;
   top: 0;
   left: 0;
   bottom: 0;
   z-index: 99;
-  background: black;
-  color: white;
+  background: #220629;
+  color: #F4EBF4;
   list-style: none;
   padding-top: 4rem;
   margin: 0rem;
@@ -85,7 +235,7 @@ table.perf {
 }
 
 .confirmButton {
-  background-color: white;
+  background-color: #F4EBF4;
   border: 2px solid #EB0023;
   color: #EB0023;
   height: 50px;
@@ -103,5 +253,5 @@ table.perf {
 
 .confirmButton:hover {
   background-color: #EB0023;
-  color: white;
+  color: #F4EBF4;
 }
