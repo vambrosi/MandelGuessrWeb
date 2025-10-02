@@ -6,8 +6,6 @@ import roots from './roots.js';
 function $id(element) { return document.getElementById(element) }
 
 const RED = "#FF0629";
-const BLACK = "#220629";
-const WHITE = "#F4EBF4"
 
 const WASM_PAGE_SIZE = 1024 * 64;
 const PAGES = 64;  // Enough for 1024x1024 image
@@ -15,7 +13,6 @@ const PALETTE_PAGES = 2;
 const MAX_ITERS = 500;
 
 const prompt = "Click on the right image (or press Spacebar) to pick your guess";
-let resizeThrottle = false;
 
 let guess = [0.0, 0.0];
 let guessCounter = 0;
@@ -27,7 +24,6 @@ let maxGuesses = parseInt(localStorage.getItem("maxGuesses")) || 0;
 
 const clueCanvasContainer = $id("clueCanvasContainer");
 const guessCanvasContainer = $id("guessCanvasContainer");
-const titleContainer = $id("titleContainer")
 const clueCanvas = $id("clueCanvas")
 const guessCanvas = $id("guessCanvas")
 const guessSpan = $id("guessCounter");
@@ -42,6 +38,7 @@ maxSpan.innerHTML = Number.parseInt(maxGuesses);
 
 const pointsAddedSpan = $id("pointsAdded");
 const promptSpan = $id("promptSpan");
+const promptContainer = $id("promptContainer")
 const periodSelect = $id("periodSelect");
 const randomOrderCheck = $id("randomOrderCheck");
 
@@ -400,10 +397,8 @@ function resizeCanvases() {
 
 function cancelGuess() {
     madeTentativeGuess = false;
-    promptSpan.innerHTML = prompt;
-    promptSpan.style.color = BLACK;
-    yesButton.style.display = "none";
-    noButton.style.display = "none";
+    promptSpan.innerHTML = '';
+    promptContainer.style.display = "none";
     guessView.redraw();
 
     yesButton.onclick = null;
@@ -415,11 +410,8 @@ function makeGuess() {
         guess = guessView.canvasToComplex(guessView.pointerCanvas);
         madeTentativeGuess = true;
 
+        promptContainer.style.display = "inline";
         promptSpan.innerHTML = "Confirm your guess?";
-        promptSpan.style.color = RED;
-
-        yesButton.style.display = "inline";
-        noButton.style.display = "inline";
 
         yesButton.onclick = endTurn;
         noButton.onclick = cancelGuess;
@@ -512,10 +504,7 @@ function getClue(periodString, index) {
 }
 
 function newClue(periodString) {
-    yesButton.style.display = "none";
     yesButton.onclick = null;
-    spacebarSpan.style.display = "none";
-
     let period = parseInt(periodString);
 
     while (currentClueIndices[period] == 0 && period < 16) {
@@ -551,10 +540,7 @@ function endTurn() {
     madeGuess = true;
 
     promptSpan.innerHTML = "Try another one?";
-    promptSpan.style.color = BLACK;
-    yesButton.style.display = "inline";
     noButton.style.display = "none";
-    spacebarSpan.style.display = "inline";
 
     yesButton.onclick = newTurn;
     noButton.onclick = null;
@@ -592,14 +578,16 @@ function endTurn() {
 function newTurn(render = true) {
     madeGuess = false;
 
-    $id('rootX').innerHTML = "?.????????????????";
-    $id('rootY').innerHTML = "?.????????????????";
+    $id('rootX').innerHTML = "?.??????????????";
+    $id('rootY').innerHTML = "?.??????????????";
 
     pointsSpan.innerHTML = Number.parseInt(points);
     pointsAddedSpan.innerHTML = "";
-    promptSpan.innerHTML = prompt;
+    promptSpan.innerHTML = "";
 
-    promptSpan.classList.remove("highlightText");
+    promptContainer.style.display = "none";
+    noButton.style.display = "inline";
+
     guessSpan.classList.remove("highlightText");
     maxSpan.classList.remove("highlightText");
     bestSpan.classList.remove("highlightText");

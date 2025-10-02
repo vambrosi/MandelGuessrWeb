@@ -13,20 +13,20 @@
 
 <body>
   <ul class="menu">
-    <li class="menuTitle">Commands</li>
-    <li class="menuItem">
+    <li class="menuTitle collapseMenu">Commands</li>
+    <li class="menuItem collapseMenu">
       Pan View
       <span class="shortcut">Click + Drag</span>
     </li>
-    <li class="menuItem">
+    <li class="menuItem collapseMenu">
       Zoom
       <span class="shortcut">Scroll or Pinch Zoom</span>
     </li>
-    <li class="menuItem">
+    <li class="menuItem collapseMenu">
       Pick Guess
       <span class="shortcut">Click or Spacebar</span>
     </li>
-    <li class="menuItem">
+    <li class="menuItem collapseMenu">
       Reset View
       <span class="shortcut">R</span>
     </li>
@@ -86,52 +86,15 @@
   </div>
 
   <div class="bestScoreContainer sometimesOverlay">
-    Longest Game: <span id="maxGuesses" style="padding-right: 20px;"> 0 </span>
+    Most Guesses: <span id="maxGuesses" style="padding-right: 20px;"> 0 </span>
     Best Score: <span id="bestScore"> 0 </span>
   </div>
 
-  <table class="center" style="display: none;">
-    <tr>
-      <td colspan="2">
-        <h1></h1>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding-bottom: 10px;"> Can you find this hyperbolic component? </td>
-      <td style="padding-bottom: 10px; text-align: right;">
-
-      </td>
-    </tr>
-    <tr>
-      <td></td>
-      <td colspan="2"></td>
-    </tr>
-    <tr>
-      <td style="padding-top: 10px; text-align: center;">
-
-      </td>
-      <td style="padding-top: 10px; text-align: center;">
-
-      </td>
-    </tr>
-    <tr>
-      <td style="padding-top: 10px; text-align: center;">
-        
-      </td>
-      <td style="padding-top: 10px; text-align: center;">
-        
-      </td>
-    </tr>
-    <tr>
-      <td style="padding-top: 10px; text-align: center; height:60px" colspan="2">
-        <span id="promptSpan">Click on the right image (or press Space Bar) to pick your guess</span>
-        <button id="yesButton" class="confirmButton" style="display: none;">Yes</button>
-        <button id="noButton" class="confirmButton" style="display: none;">No</button>
-        <span id="spacebarSpan" style="display: none; margin-left: 10px;">(or press Space Bar)</span>
-      </td>
-    </tr>
-  </table>
-
+  <div id="promptContainer">
+    <span id="promptSpan"></span>
+    <button id="yesButton" class="confirmButton">Yes</button>
+    <button id="noButton" class="confirmButton">No</button>
+  </div>
 
   <script type="module" src="./js/lib.js"></script>
 </body>
